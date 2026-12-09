@@ -34,6 +34,7 @@ add_hermes_library(hermesSupport
         OSCompatCommon.cpp
         OSCompatEmscripten.cpp
         OSCompatPosix.cpp
+        OSCompatWasi.cpp
         OSCompatWindows.cpp
         PageAccessTrackerPosix.cpp
         PerfSection.cpp
