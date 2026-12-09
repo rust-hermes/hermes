@@ -1,0 +1,79 @@
+# rust-hermes/hermes: the `wasi` branch is upstream `static_h` plus a short
+# stack of patches. Each day: mirror upstream, rebase the stack onto it, prove
+# that it still builds and runs for wasm32-wasip2, then publish. Every
+# published head is tagged, so the commits that rusty_hermes pins stay
+# reachable after the force-push.
+#
+# A conflict fails the rebase step; resolve it by hand and push.
+name: Sync wasi with upstream
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  WASI_SDK_VERSION: "34"
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: wasi
+          fetch-depth: 0
+
+      - name: Mirror upstream static_h
+        run: |
+          git remote add upstream https://github.com/facebook/hermes.git
+          git fetch --no-tags upstream static_h
+          git push origin upstream/static_h:refs/heads/static_h
+
+      - name: Rebase the patch stack
+        id: rebase
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "before=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git rebase upstream/static_h
+          echo "after=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Patches ahead of upstream: $(git rev-list --count upstream/static_h..HEAD)"
+
+      - name: Install build dependencies
+        if: steps.rebase.outputs.before != steps.rebase.outputs.after
+        run: |
+          sudo apt-get update && sudo apt-get install -y cmake ninja-build
+          curl -sSfL "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-${WASI_SDK_VERSION}/wasi-sdk-${WASI_SDK_VERSION}.0-x86_64-linux.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+          echo "WASI_SDK_PATH=$RUNNER_TEMP/wasi-sdk-${WASI_SDK_VERSION}.0-x86_64-linux" >> "$GITHUB_ENV"
+      - uses: bytecodealliance/actions/wasmtime/setup@v1
+        if: steps.rebase.outputs.before != steps.rebase.outputs.after
+
+      - name: Build hermesc and shermes for the host
+        if: steps.rebase.outputs.before != steps.rebase.outputs.after
+        run: |
+          cmake -S . -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DHERMES_ENABLE_TEST_SUITE=OFF -DHERMES_ENABLE_NAPI=OFF -DHERMES_ENABLE_INTL=OFF
+          cmake --build build-host --target hermesc shermes --parallel
+
+      - name: Build the VM and CLI for wasm32-wasip2
+        if: steps.rebase.outputs.before != steps.rebase.outputs.after
+        run: utils/build-wasi.sh build-host build-wasm
+
+      - name: Run a script under wasmtime
+        if: steps.rebase.outputs.before != steps.rebase.outputs.after
+        run: |
+          echo 'print("hello", 1 + 2); try { null.x } catch (e) { print(e.name) }' > hello.js
+          wasmtime run --dir=. build-wasm/bin/hermes hello.js | tee out.txt
+          grep -q "hello 3" out.txt && grep -q TypeError out.txt
+
+      - name: Publish
+        if: steps.rebase.outputs.before != steps.rebase.outputs.after
+        run: |
+          tag="wasi/$(date -u +%Y%m%d)-$(git rev-parse --short HEAD)"
+          git tag "$tag"
+          git push origin "$tag"
+          git push --force-with-lease=wasi:${{ steps.rebase.outputs.before }} origin wasi
