@@ -15,7 +15,14 @@
 #include "libhermesvm-config.h"
 
 #include <assert.h>
+#if defined(HERMES_SANDBOX_WASM) && defined(__wasi__) && \
+    !defined(__wasm_exception_handling__)
+/* bun-wasm: WASI without wasm exceptions has no setjmp.h; the sandbox build
+   never calls setjmp or longjmp (see _sh_setjmp in static_h.h). */
+typedef long jmp_buf[1];
+#else
 #include <setjmp.h>
+#endif
 #include <stddef.h>
 #include <stdint.h>
 

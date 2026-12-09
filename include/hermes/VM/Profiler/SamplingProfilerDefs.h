@@ -8,9 +8,9 @@
 #ifndef HERMES_VM_PROFILER_SAMPLINGPROFILERDEFS_H
 #define HERMES_VM_PROFILER_SAMPLINGPROFILERDEFS_H
 
-#if defined(__EMSCRIPTEN__)
+#if defined(__EMSCRIPTEN__) || defined(__wasi__)
 #define HERMESVM_SAMPLING_PROFILER_AVAILABLE 0
-#else // !defined(__EMSCRIPTEN__)
+#else // !defined(__EMSCRIPTEN__) && !defined(__wasi__)
 
 #define HERMESVM_SAMPLING_PROFILER_AVAILABLE 1
 

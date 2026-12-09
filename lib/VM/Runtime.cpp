@@ -65,7 +65,7 @@
 #include <cstring>
 #include <future>
 
-#ifdef __EMSCRIPTEN__
+#if defined(__EMSCRIPTEN__) || defined(__wasi__)
 /// Provide implementations with weak linkage that can serve as the default in a
 /// wasm build, while allowing them to be overridden depending on the target.
 /// Since Emscripten will effectively LTO, these should be inlined.

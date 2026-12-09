@@ -11,7 +11,10 @@ namespace hermes {
 namespace vm {
 
 void LocalTimeOffsetCache::reset() {
+#ifndef __wasi__
+  // wasi-libc has no timezone database and no tzset().
   ::tzset();
+#endif
   caches_.fill(OffsetCacheEntry{});
   candidate_ = caches_.data();
   prevCandidate_ = caches_.data();

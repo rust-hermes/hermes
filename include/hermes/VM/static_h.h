@@ -18,7 +18,6 @@
 #include "hermes/VMLayouts/sh_stack_frame_layout.h"
 
 #include <math.h>
-#include <setjmp.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <string.h>

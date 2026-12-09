@@ -59,7 +59,7 @@ typedef struct SHJmpBuf SHJmpBuf;
 typedef struct SHLocals SHLocals;
 typedef struct SHUnit SHUnit;
 
-#ifdef __EMSCRIPTEN__
+#if defined(__EMSCRIPTEN__) || defined(__wasi__)
 /// In Emscripten builds, allow the integrator to provide a callback to
 /// synchronously notify the VM that a timeout has occurred. This should be
 /// checked whenever we check for timeouts.
@@ -1584,7 +1584,7 @@ class Runtime : public RuntimeBase, public HandleRootOwner {
   /// \return whether any async break is requested or not.
   bool hasAsyncBreak() const {
     return asyncBreakRequestFlag_.load(std::memory_order_relaxed) != 0
-#ifdef __EMSCRIPTEN__
+#if defined(__EMSCRIPTEN__) || defined(__wasi__)
         || test_wasm_host_timeout()
 #endif
         ;
@@ -1612,7 +1612,7 @@ class Runtime : public RuntimeBase, public HandleRootOwner {
   /// timeout request bit afterward.
   bool testAndClearTimeoutAsyncBreakRequest() {
     return testAndClearAsyncBreakRequest((uint8_t)AsyncBreakReasonBits::Timeout)
-#ifdef __EMSCRIPTEN__
+#if defined(__EMSCRIPTEN__) || defined(__wasi__)
         // Avoid the short-circuiting logic to make sure we clear both.
         | test_and_clear_wasm_host_timeout()
 #endif
