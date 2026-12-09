@@ -96,6 +96,9 @@ static ReadResult readInputLine(const char *prompt, std::string &line) {
 
 #else
 
+// Emscripten and WASI deliver no signals, so the REPL cannot catch SIGINT
+// there and reads input without a handler.
+#if !defined(__EMSCRIPTEN__) && !defined(__wasi__)
 static std::jmp_buf readlineJmpBuf;
 
 /// Store the last sigaction so we can restore it.
@@ -113,9 +116,10 @@ static void handleSignal(int sig) {
     ::longjmp(readlineJmpBuf, 1);
   }
 }
+#endif
 
 static ReadResult readInputLine(const char *prompt, std::string &line) {
-#ifndef __EMSCRIPTEN__
+#if !defined(__EMSCRIPTEN__) && !defined(__wasi__)
   struct sigaction action;
   sigemptyset(&action.sa_mask);
   action.sa_flags = 0;
@@ -141,14 +145,11 @@ static ReadResult readInputLine(const char *prompt, std::string &line) {
     return ReadResult::SUCCESS;
   }
 #endif
-#else
-  // Avoid unused function warnings.
-  (void)handleSignal;
 #endif
   llvh::outs() << prompt;
   std::string current{};
   bool success = !!std::getline(std::cin, current);
-#ifndef __EMSCRIPTEN__
+#if !defined(__EMSCRIPTEN__) && !defined(__wasi__)
   action.sa_handler = oldAction.sa_handler;
   ::sigaction(SIGINT, &action, &oldAction);
 #endif
