@@ -478,7 +478,7 @@ if( LLVM_ENABLE_THREADS )
   # Check if threading primitives aren't supported on this platform
   # Disable threads on emscripten because it doesn't have a full implementation
   # including support for pthread_sigmask
-  if( (NOT HAVE_PTHREAD_H AND NOT WIN32) OR EMSCRIPTEN )
+  if( (NOT HAVE_PTHREAD_H AND NOT WIN32) OR EMSCRIPTEN OR CMAKE_SYSTEM_NAME STREQUAL "WASI" )
     set(LLVM_ENABLE_THREADS 0)
   endif()
 endif()

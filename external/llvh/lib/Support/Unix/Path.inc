@@ -33,7 +33,9 @@
 #endif
 
 #include <dirent.h>
+#ifndef __wasi__
 #include <pwd.h>
+#endif
 
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
@@ -52,6 +54,7 @@
 #endif
 
 #include <sys/types.h>
+#ifndef __wasi__
 #if !defined(__APPLE__) && !defined(__OpenBSD__) && !defined(__FreeBSD__) &&   \
     !defined(__linux__)
 #include <sys/statvfs.h>
@@ -87,6 +90,7 @@
 #else
 #define STATVFS_F_FLAG(vfs) (vfs).f_flags
 #endif
+#endif // __wasi__
 
 using namespace llvh;
 
@@ -187,6 +191,10 @@ std::string getMainExecutable(const char *argv0, void *MainAddr) {
       if (getprogpath(exe_path, argv0))
         return exe_path;
   }
+#elif defined(__wasi__)
+  // WASI has no /proc/self/exe or dladdr. argv0 is the command name supplied
+  // by the WASI host and is the best available executable identity.
+  return argv0 ? std::string(argv0) : std::string();
 #elif defined(HAVE_DLFCN_H) && defined(HAVE_DLADDR)
   // Use dladdr to get executable path if available.
   Dl_info DLInfo;
@@ -222,6 +230,9 @@ uint32_t file_status::getLinkCount() const {
 }
 
 ErrorOr<space_info> disk_space(const Twine &Path) {
+#ifdef __wasi__
+  return std::make_error_code(std::errc::operation_not_supported);
+#else
   struct STATVFS Vfs;
   if (::STATVFS(Path.str().c_str(), &Vfs))
     return std::error_code(errno, std::generic_category());
@@ -231,6 +242,7 @@ ErrorOr<space_info> disk_space(const Twine &Path) {
   SpaceInfo.free = static_cast<uint64_t>(Vfs.f_bfree) * FrSize;
   SpaceInfo.available = static_cast<uint64_t>(Vfs.f_bavail) * FrSize;
   return SpaceInfo;
+#endif
 }
 
 std::error_code current_path(SmallVectorImpl<char> &result) {
@@ -346,6 +358,7 @@ std::error_code remove(const Twine &path, bool IgnoreNonExisting) {
   return std::error_code();
 }
 
+#ifndef __wasi__
 static bool is_local_impl(struct STATVFS &Vfs) {
 #if defined(__linux__)
 #ifndef NFS_SUPER_MAGIC
@@ -403,6 +416,17 @@ std::error_code is_local(int FD, bool &Result) {
   Result = is_local_impl(Vfs);
   return std::error_code();
 }
+#else
+std::error_code is_local(const Twine &Path, bool &Result) {
+  Result = true;
+  return std::error_code();
+}
+
+std::error_code is_local(int FD, bool &Result) {
+  Result = true;
+  return std::error_code();
+}
+#endif // __wasi__
 
 std::error_code rename(const Twine &from, const Twine &to) {
   // Get arguments.
@@ -509,7 +533,10 @@ static void expandTildeExpr(SmallVectorImpl<char> &Path) {
   }
 
   // This is a string of the form ~username/, look up this user's entry in the
-  // password database.
+  // password database. WASI has no user or password database.
+#ifdef __wasi__
+  return;
+#else
   struct passwd *Entry = nullptr;
   std::string User = Expr.str();
   Entry = ::getpwnam(User.c_str());
@@ -523,6 +550,7 @@ static void expandTildeExpr(SmallVectorImpl<char> &Path) {
   Path.clear();
   Path.append(Entry->pw_dir, Entry->pw_dir + strlen(Entry->pw_dir));
   llvh::sys::path::append(Path, Storage);
+#endif
 }
 
 static file_type typeForMode(mode_t Mode) {
@@ -934,11 +962,13 @@ namespace path {
 
 bool home_directory(SmallVectorImpl<char> &result) {
   char *RequestedDir = getenv("HOME");
+#ifndef __wasi__
   if (!RequestedDir) {
     struct passwd *pw = getpwuid(getuid());
     if (pw && pw->pw_dir)
       RequestedDir = pw->pw_dir;
   }
+#endif
   if (!RequestedDir)
     return false;
 

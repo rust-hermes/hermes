@@ -21,17 +21,23 @@
 #include "llvh/Config/config.h"
 #include <cctype>
 #include <string>
+#ifndef __wasi__
 #include <sys/utsname.h>
+#endif
 
 using namespace llvh;
 
 static std::string getOSVersion() {
+#ifdef __wasi__
+  return "";
+#else
   struct utsname info;
 
   if (uname(&info))
     return "";
 
   return info.release;
+#endif
 }
 
 static std::string updateTripleOSVersion(std::string TargetTripleString) {

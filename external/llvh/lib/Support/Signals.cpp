@@ -240,7 +240,9 @@ static bool printSymbolizedStackTrace(StringRef Argv0, void **StackTrace,
 }
 
 // Include the platform-specific parts of this class.
-#ifdef LLVM_ON_UNIX
+#if defined(__wasi__)
+#include "Wasi/Signals.inc"
+#elif defined(LLVM_ON_UNIX)
 #include "Unix/Signals.inc"
 #endif
 #ifdef _WIN32

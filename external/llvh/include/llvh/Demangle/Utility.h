@@ -17,8 +17,10 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <iterator>
 #include <limits>
+#include <type_traits>
 
 // Stream that AST nodes write their string representation into after the AST
 // has been parsed.

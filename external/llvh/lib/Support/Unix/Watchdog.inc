@@ -13,20 +13,20 @@
 
 #include "llvh/Config/config.h"
 
-#ifdef HAVE_UNISTD_H
+#if defined(HAVE_UNISTD_H) && !defined(__wasi__)
 #include <unistd.h>
 #endif
 
 namespace llvh {
   namespace sys {
     Watchdog::Watchdog(unsigned int seconds) {
-#ifdef HAVE_UNISTD_H
+#if defined(HAVE_UNISTD_H) && !defined(__wasi__)
       alarm(seconds);
 #endif
     }
 
     Watchdog::~Watchdog() {
-#ifdef HAVE_UNISTD_H
+#if defined(HAVE_UNISTD_H) && !defined(__wasi__)
       alarm(0);
 #endif
     }

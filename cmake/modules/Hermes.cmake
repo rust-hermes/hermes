@@ -49,17 +49,19 @@ if (WIN32)
     set(LLVM_ON_UNIX 0)
   endif (CYGWIN)
 else (WIN32)
-  if (FUCHSIA OR UNIX)
+  if (FUCHSIA OR UNIX OR WASI)
     set(LLVM_ON_WIN32 0)
+    # WASI is POSIX-like: it uses the Unix code paths, with the APIs that
+    # wasi-libc lacks guarded by __wasi__.
     set(LLVM_ON_UNIX 1)
-    if (APPLE OR ${CMAKE_SYSTEM_NAME} MATCHES "AIX")
+    if (APPLE OR WASI OR ${CMAKE_SYSTEM_NAME} MATCHES "AIX")
       set(LLVM_HAVE_LINK_VERSION_SCRIPT 0)
     else ()
       set(LLVM_HAVE_LINK_VERSION_SCRIPT 1)
     endif ()
-  else (FUCHSIA OR UNIX)
+  else (FUCHSIA OR UNIX OR WASI)
     MESSAGE(SEND_ERROR "Unable to determine platform")
-  endif (FUCHSIA OR UNIX)
+  endif (FUCHSIA OR UNIX OR WASI)
 endif (WIN32)
 
 # Set C++ exception handling and RTTI flags for a target.

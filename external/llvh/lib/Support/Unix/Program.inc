@@ -177,9 +177,8 @@ static bool Execute(ProcessInfo &PI, StringRef Program,
                     ArrayRef<StringRef> Args, Optional<ArrayRef<StringRef>> Env,
                     ArrayRef<Optional<StringRef>> Redirects,
                     unsigned MemoryLimit, std::string *ErrMsg) {
- // fork, exec and posix_spawn are all unavailable on tvOS, so just report an
- // error.
-#if defined(TARGET_OS_TV) && TARGET_OS_TV
+ // fork, exec and posix_spawn are unavailable on tvOS and WASI preview 1.
+#if (defined(TARGET_OS_TV) && TARGET_OS_TV) || defined(__wasi__)
   if (ErrMsg)
     *ErrMsg = "Executing another program is unsupported on this platform";
   return false;
@@ -338,6 +337,13 @@ namespace llvh {
 
 ProcessInfo sys::Wait(const ProcessInfo &PI, unsigned SecondsToWait,
                       bool WaitUntilTerminates, std::string *ErrMsg) {
+#ifdef __wasi__
+  if (ErrMsg)
+    *ErrMsg = "Waiting for another program is unsupported on WASI preview 1";
+  ProcessInfo WaitResult;
+  WaitResult.ReturnCode = -1;
+  return WaitResult;
+#else
   struct sigaction Act, Old;
   assert(PI.Pid && "invalid pid to wait on, process not started?");
 
@@ -432,6 +438,7 @@ ProcessInfo sys::Wait(const ProcessInfo &PI, unsigned SecondsToWait,
     WaitResult.ReturnCode = -2;
   }
   return WaitResult;
+#endif
 }
 
 std::error_code sys::ChangeStdinToBinary() {
