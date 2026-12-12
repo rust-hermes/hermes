@@ -1,6 +1,6 @@
 # rust-hermes/hermes: the `wasi` branch is upstream `static_h` plus a short
 # stack of patches. Each day: mirror upstream, rebase the stack onto it, prove
-# that it still builds and runs for wasm32-wasip2, then publish. Every
+# that it still builds and runs for WASI 0.3 (wasm32-wasip3), then publish. Every
 # published head is tagged, so the commits that rusty_hermes pins stay
 # reachable after the force-push.
 #
@@ -51,6 +51,9 @@ jobs:
           echo "WASI_SDK_PATH=$RUNNER_TEMP/wasi-sdk-${WASI_SDK_VERSION}.0-x86_64-linux" >> "$GITHUB_ENV"
       - uses: bytecodealliance/actions/wasmtime/setup@v1
         if: steps.rebase.outputs.before != steps.rebase.outputs.after
+        with:
+          # Tested release; runs WASI 0.3 components without extra flags.
+          version: "51.0.1"
 
       - name: Build hermesc and shermes for the host
         if: steps.rebase.outputs.before != steps.rebase.outputs.after
@@ -59,7 +62,7 @@ jobs:
             -DHERMES_ENABLE_TEST_SUITE=OFF -DHERMES_ENABLE_NAPI=OFF -DHERMES_ENABLE_INTL=OFF
           cmake --build build-host --target hermesc shermes --parallel
 
-      - name: Build the VM and CLI for wasm32-wasip2
+      - name: Build the VM and CLI for wasm32-wasip3
         if: steps.rebase.outputs.before != steps.rebase.outputs.after
         run: utils/build-wasi.sh build-host build-wasm
 
