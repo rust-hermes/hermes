@@ -25,7 +25,7 @@
 
 namespace hermes {
 
-#if defined(__wasm__) && !defined(__EMSCRIPTEN_THREADS__)
+#if defined(__wasm__) && !defined(__EMSCRIPTEN_PTHREADS__)
 // Spike: WASI and single-threaded Emscripten cannot create finalizer threads.
 class SerialExecutor {
   std::deque<llvh::unique_function<void()>> tasks_;

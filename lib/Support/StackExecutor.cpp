@@ -84,7 +84,7 @@ void executeInStack(StackExecutor &exec, void *arg, void (*func)(void *arg)) {
 
 } // namespace hermes
 
-#elif defined(__wasm__) && !defined(__EMSCRIPTEN_THREADS__)
+#elif defined(__wasm__) && !defined(__EMSCRIPTEN_PTHREADS__)
 namespace hermes {
 
 #pragma message("Warning: StackExecutor is no-op in Wasm without threads!")

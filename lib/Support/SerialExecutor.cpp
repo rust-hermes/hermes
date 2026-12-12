@@ -10,7 +10,7 @@
 
 #include "hermes/Support/SerialExecutor.h"
 
-#if !defined(__wasm__) || defined(__EMSCRIPTEN_THREADS__)
+#if !defined(__wasm__) || defined(__EMSCRIPTEN_PTHREADS__)
 namespace hermes {
 
 SerialExecutor::~SerialExecutor() {
