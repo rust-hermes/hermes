@@ -5,12 +5,16 @@ title: Building for WASI
 
 # Building for WASI
 
-Hermes builds for `wasm32-wasip2` with [wasi-sdk](https://github.com/WebAssembly/wasi-sdk)
-34 or later, as a static library to embed and as the `hermes` CLI, and runs
-under a WASI 0.2 host such as [wasmtime](https://wasmtime.dev) 47 or later.
-Unlike the [Emscripten build](Emscripten.md), the result needs no JavaScript
-host: its only imports are `wasi:cli`, `wasi:clocks`, `wasi:filesystem`,
-`wasi:io` and `wasi:random`.
+Hermes builds for WASI 0.3 (`wasm32-wasip3`) with
+[wasi-sdk](https://github.com/WebAssembly/wasi-sdk) 34 or later, as a static
+library to embed and as the `hermes` CLI, and runs under a WASI 0.3 host such
+as [wasmtime](https://wasmtime.dev) (tested with 51.0.1). Unlike the
+[Emscripten build](Emscripten.md), the result needs no JavaScript host: its
+only imports are the 0.3.0 versions of `wasi:cli`, `wasi:clocks`,
+`wasi:filesystem` and `wasi:random`.
+
+WASI 0.2 (`wasm32-wasip2`) is still available: set `WASI_TARGET=p2` when
+running `utils/build-wasi.sh`.
 
 ## What the build contains
 

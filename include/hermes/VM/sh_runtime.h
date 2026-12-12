@@ -15,13 +15,16 @@
 #include "libhermesvm-config.h"
 
 #include <assert.h>
-#if defined(HERMES_SANDBOX_WASM) && defined(__wasi__) && \
-    !defined(__wasm_exception_handling__)
-/* bun-wasm: WASI without wasm exceptions has no setjmp.h; the sandbox build
-   never calls setjmp or longjmp (see _sh_setjmp in static_h.h). */
-typedef long jmp_buf[1];
+#if defined(HERMES_SANDBOX_WASM) && defined(__wasi__)
+/* The sandbox build never calls setjmp or longjmp (see _sh_setjmp in
+   static_h.h), and wasi-libc's setjmp.h does not compile without wasm
+   exception handling. Use an inert buffer whatever the compiler flags, so
+   SHJmpBuf has the same layout in every translation unit. */
+typedef long SHPlatformJmpBuf[1];
 #else
 #include <setjmp.h>
+/* The platform buffer that SHJmpBuf saves the state of a try in. */
+typedef jmp_buf SHPlatformJmpBuf;
 #endif
 #include <stddef.h>
 #include <stdint.h>
@@ -42,7 +45,7 @@ typedef struct SHJmpBuf {
 
   /// The state required to longjmp back to the point at which the try was
   /// entered.
-  jmp_buf buf;
+  SHPlatformJmpBuf buf;
 } SHJmpBuf;
 
 /// This class represents the context of the VM that is shared between generated
