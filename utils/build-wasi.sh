@@ -4,8 +4,9 @@
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
-# Build the Hermes VM and the hermes CLI for wasm32-wasip2 with wasi-sdk.
-# See doc/WASI.md.
+# Build the Hermes VM and the hermes CLI for WASI 0.3 (wasm32-wasip3) with
+# wasi-sdk. Set WASI_TARGET=p2 to build for WASI 0.2 (wasm32-wasip2)
+# instead. See doc/WASI.md.
 #
 # Usage: utils/build-wasi.sh <host-build-dir> <wasm-build-dir> [cmake args...]
 #
@@ -32,6 +33,15 @@ if [[ ! -f "$host_build/ImportHostCompilers.cmake" ]]; then
   exit 1
 fi
 
+wasi_target=${WASI_TARGET:-p3}
+case "$wasi_target" in
+  p2|p3) ;;
+  *)
+    echo "Error: WASI_TARGET must be p2 or p3, not '$wasi_target'." >&2
+    exit 1
+    ;;
+esac
+
 source_dir=$(cd "$(dirname "$0")/.." && pwd)
 
 # wasi-libc keeps mmap, signals, process clocks and getpid behind these
@@ -46,7 +56,7 @@ eh="-fwasm-exceptions -mllvm -wasm-use-legacy-eh=false"
 
 cmake -G Ninja -S "$source_dir" -B "$wasm_build" \
   -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_TOOLCHAIN_FILE="$WASI_SDK_PATH/share/cmake/wasi-sdk-p2.cmake" \
+  -DCMAKE_TOOLCHAIN_FILE="$WASI_SDK_PATH/share/cmake/wasi-sdk-$wasi_target.cmake" \
   -DIMPORT_HOST_COMPILERS="$host_build/ImportHostCompilers.cmake" \
   -DHERMES_SANDBOX_WASM=ON \
   -DHERMESVM_ALLOW_JIT=0 \
